@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Facebook Page Login - WindShop Dashboard</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: radial-gradient(circle at top left, #3b82f6, #0f172a);
+            color: #e5e7eb;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .card {
+            width: 100%;
+            max-width: 480px;
+            background: #020617;
+            border-radius: 16px;
+            padding: 28px 24px 24px;
+            box-shadow: 0 20px 45px rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(148, 163, 184, 0.3);
+        }
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+        }
+        .header-title {
+            font-size: 20px;
+            font-weight: 700;
+        }
+        .badge {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            padding: 3px 8px;
+            border-radius: 999px;
+            background-color: rgba(34, 197, 94, 0.1);
+            color: #4ade80;
+            border: 1px solid rgba(74, 222, 128, 0.4);
+        }
+        .subtitle {
+            font-size: 13px;
+            color: #9ca3af;
+            margin-bottom: 18px;
+        }
+        label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            margin-top: 14px;
+            color: #e5e7eb;
+        }
+        input[type="text"] {
+            width: 100%;
+            margin-top: 6px;
+            padding: 10px 11px;
+            font-size: 13px;
+            border-radius: 8px;
+            border: 1px solid rgba(75, 85, 99, 0.9);
+            background-color: #020617;
+            color: #e5e7eb;
+            box-sizing: border-box;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s, background-color 0.2s;
+        }
+        input[type="text"]:focus {
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 1px rgba(59, 130, 246, 0.6);
+            background-color: #020617;
+        }
+        .helper {
+            font-size: 11px;
+            color: #6b7280;
+            margin-top: 4px;
+        }
+        .actions {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 22px;
+            gap: 10px;
+        }
+        .btn-primary {
+            flex: 1.1;
+            border: none;
+            border-radius: 999px;
+            padding: 10px 16px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            background: linear-gradient(135deg, #2563eb, #3b82f6);
+            color: white;
+            box-shadow: 0 10px 25px rgba(37, 99, 235, 0.45);
+            transition: transform 0.12s ease, box-shadow 0.12s ease, opacity 0.12s ease;
+        }
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 16px 35px rgba(37, 99, 235, 0.60);
+        }
+        .btn-secondary {
+            flex: 0.9;
+            border-radius: 999px;
+            padding: 10px 14px;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            border: 1px solid rgba(148, 163, 184, 0.7);
+            background-color: transparent;
+            color: #e5e7eb;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+        }
+        .btn-secondary:hover {
+            background-color: rgba(15, 23, 42, 0.9);
+            border-color: #6366f1;
+            color: #e0e7ff;
+        }
+        #status {
+            margin-top: 14px;
+            font-size: 12px;
+            padding: 9px 10px;
+            border-radius: 8px;
+            border: 1px solid transparent;
+        }
+        #status.success {
+            background-color: rgba(22, 163, 74, 0.1);
+            border-color: rgba(22, 163, 74, 0.4);
+            color: #4ade80;
+        }
+        #status.error {
+            background-color: rgba(220, 38, 38, 0.1);
+            border-color: rgba(220, 38, 38, 0.5);
+            color: #fecaca;
+        }
+        .pill-row {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 10px;
+        }
+        .pill {
+            font-size: 11px;
+            padding: 3px 8px;
+            border-radius: 999px;
+            background-color: rgba(15, 23, 42, 0.8);
+            border: 1px solid rgba(148, 163, 184, 0.4);
+            color: #9ca3af;
+        }
+        .brand {
+            font-size: 11px;
+            text-align: right;
+            color: #6b7280;
+            margin-top: 14px;
+        }
+        a {
+            color: #93c5fd;
+            text-decoration: none;
+        }
+        a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div class="header">
+            <div class="header-title">Kết nối Facebook Page</div>
+            <span class="badge">Step 1 · Auth</span>
+        </div>
+        <div class="subtitle">
+            Nhập Page Access Token để hệ thống có thể đăng bài và lấy chỉ số tương tác.
+            Token sẽ được lưu <strong>cục bộ trên trình duyệt</strong> (localStorage), không gửi đi đâu khác.
+        </div>
+
+        <label for="pageToken">Facebook Page Access Token</label>
+        <input type="text" id="pageToken" placeholder="EAAG... (long-lived page token)">
+        <div class="helper">
+            Bạn có thể lấy token từ Facebook Graph API Explorer / App của bạn.
+        </div>
+
+        <label for="pageId">Page ID (tùy chọn)</label>
+        <input type="text" id="pageId" placeholder="Ví dụ: 123456789012345">
+        <div class="helper">
+            Dùng cho n8n hoặc backend nếu bạn cần target 1 Fanpage cụ thể.
+        </div>
+
+        <div class="pill-row">
+            <span class="pill">🔒 Lưu cục bộ (localStorage)</span>
+            <span class="pill">⚙️ Dùng lại tự động khi lập lịch</span>
+        </div>
+
+        <div class="actions">
+            <button id="saveBtn" class="btn-primary">💾 Lưu Token</button>
+            <button id="gotoDashboard" class="btn-secondary">
+                👉 Mở Dashboard
+            </button>
+        </div>
+
+        <div id="status"></div>
+
+        <div class="brand">
+            WindShop · Facebook Auto Posting<br>
+            <a href="index.html">Đi tới trang Dashboard</a>
+        </div>
+    </div>
+
+    <script>
+        const TOKEN_KEY = 'fb_page_token';
+        const PAGE_ID_KEY = 'fb_page_id';
+        const API_BASE = 'http://127.0.0.1:5000';
+
+        const tokenInput = document.getElementById('pageToken');
+        const pageIdInput = document.getElementById('pageId');
+        const statusBox = document.getElementById('status');
+
+        function loadExisting() {
+            const existingToken = localStorage.getItem(TOKEN_KEY);
+            const existingPageId = localStorage.getItem(PAGE_ID_KEY);
+            if (existingToken) {
+                tokenInput.value = existingToken;
+                statusBox.textContent = 'Đã phát hiện token đang lưu. Bạn có thể cập nhật nếu cần.';
+                statusBox.className = 'success';
+            }
+            if (existingPageId) {
+                pageIdInput.value = existingPageId;
+            }
+        }
+
+        document.getElementById('saveBtn').addEventListener('click', () => {
+            const token = tokenInput.value.trim();
+            const pageId = pageIdInput.value.trim();
+
+            statusBox.className = '';
+            statusBox.textContent = '';
+
+            if (!token) {
+                statusBox.textContent = 'Vui lòng nhập Page Access Token.';
+                statusBox.className = 'error';
+                return;
+            }
+
+            // Lưu local trước
+            localStorage.setItem(TOKEN_KEY, token);
+            if (pageId) {
+                localStorage.setItem(PAGE_ID_KEY, pageId);
+            } else {
+                localStorage.removeItem(PAGE_ID_KEY);
+            }
+
+            // Gửi lên backend để lưu vào DB
+            fetch(`${API_BASE}/api/fb-token`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ token, page_id: pageId || null })
+            })
+            .then(async (res) => {
+                let body;
+                try {
+                    body = await res.json();
+                } catch {
+                    body = {};
+                }
+                if (res.ok) {
+                    statusBox.textContent = body.message || 'Đã lưu token thành công (local + server).';
+                    statusBox.className = 'success';
+                } else {
+                    statusBox.textContent = `Lưu token local OK nhưng lỗi khi lưu server: ${body.error || res.status}`;
+                    statusBox.className = 'error';
+                }
+            })
+            .catch((err) => {
+                statusBox.textContent = `Lưu token local OK nhưng không kết nối được server: ${err.message}`;
+                statusBox.className = 'error';
+            });
+        });
+
+        document.getElementById('gotoDashboard').addEventListener('click', () => {
+            window.location.href = 'index.html';
+        });
+
+        document.addEventListener('DOMContentLoaded', loadExisting);
+    </script>
+</body>
+</html>
+
+

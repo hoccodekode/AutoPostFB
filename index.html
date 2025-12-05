@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Facebook Auto Posting Dashboard</title>
+    <style>
+        /* FONT & CƠ BẢN */
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; padding: 0; margin: 0; background-color: #f5f7fa; color: #333; }
+        .container { max-width: 1200px; margin: 30px auto; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08); display: flex; gap: 30px; }
+
+        /* PHẦN LẬP LỊCH */
+        .schedule-panel { flex: 1; padding: 20px; border: 1px solid #e0e0e0; border-radius: 8px; background-color: #f9f9f9; }
+        .schedule-panel h2 { margin-top: 0; color: #1e3a8a; border-bottom: 2px solid #3b82f6; padding-bottom: 10px; margin-bottom: 20px; }
+        label { display: block; margin-top: 15px; font-weight: 600; color: #4b5563; }
+        input[type="datetime-local"], input[type="text"], textarea { 
+            width: 100%; padding: 10px; margin-top: 5px; border: 1px solid #ccc; 
+            border-radius: 6px; box-sizing: border-box; transition: border-color 0.3s;
+        }
+        input:focus, textarea:focus { border-color: #3b82f6; outline: none; }
+        .schedule-panel button[type="submit"] { 
+            background-color: #3b82f6; color: white; padding: 12px 20px; border: none; 
+            border-radius: 6px; cursor: pointer; margin-top: 25px; font-size: 16px;
+            transition: background-color 0.3s;
+        }
+        .schedule-panel button[type="submit"]:hover { background-color: #2563eb; }
+        
+        /* PHẦN DASHBOARD */
+        .dashboard-panel { flex: 2; padding: 20px; }
+        .header-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 2px solid #e0e0e0; padding-bottom: 10px; }
+        .header-row h2 { margin: 0; color: #1e3a8a; }
+        #refreshBtn { 
+            background-color: #10b981; color: white; padding: 8px 15px; border: none; 
+            border-radius: 6px; cursor: pointer; font-size: 14px; transition: background-color 0.3s;
+        }
+        #refreshBtn:hover { background-color: #059669; }
+
+        /* BẢNG */
+        table { width: 100%; border-collapse: separate; border-spacing: 0; margin-top: 10px; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05); }
+        th, td { padding: 12px 15px; text-align: left; border-bottom: 1px solid #eee; font-size: 14px; }
+        th { background-color: #eef2ff; color: #1e3a8a; font-weight: 600; text-transform: uppercase; }
+        tr:last-child td { border-bottom: none; }
+        tbody tr:hover { background-color: #f5faff; }
+        
+        /* CÁC THẺ TRẠNG THÁI VÀ CHỈ SỐ */
+        .status-tag { display: inline-block; padding: 4px 8px; border-radius: 4px; font-weight: bold; font-size: 12px; }
+        .STATUS_SCHEDULED { background-color: #fef3c7; color: #92400e; }
+        .STATUS_TRIGGERED_N8N { background-color: #dbeafe; color: #1e40af; }
+        .STATUS_POSTED { background-color: #d1fae5; color: #065f46; }
+        .STATUS_FAILED { background-color: #fee2e2; color: #991b1b; }
+
+        .metric-cell { font-weight: 700; color: #4b5563; }
+
+        /* MESSAGE BOX */
+        #message, #dashboardMessage { 
+            margin-top: 20px; padding: 15px; border-radius: 8px; font-weight: 600; 
+            border: 1px solid transparent; 
+        }
+        .success { background-color: #d1fae5; color: #065f46; border-color: #a7f3d0; }
+        .error { background-color: #fee2e2; color: #991b1b; border-color: #fca5a5; }
+        
+        a { color: #3b82f6; text-decoration: none; transition: color 0.3s; }
+        a:hover { color: #1e3a8a; text-decoration: underline; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="schedule-panel">
+            <h2>✨ Lập Lịch Bài Đăng Mới</h2>
+            <form id="scheduleForm">
+                <label for="datetime">Thời gian đăng:</label>
+                <input type="datetime-local" id="datetime" required>
+
+                <label for="content">Nội dung cơ bản:</label>
+                <textarea id="content" rows="6" required></textarea>
+
+                <label for="image_description">🖼️ Mô tả Ảnh Cơ bản (dùng cho AI):</label>
+                <input type="text" id="image_description" placeholder="Ví dụ: một chú mèo máy màu xanh đang đọc sách trong thư viện">
+
+                <button type="submit">🚀 Lên lịch đăng bài</button>
+            </form>
+            <div id="message"></div>
+        </div>
+
+        <div class="dashboard-panel">
+            <div class="header-row">
+                <h2>📊 Dashboard Bài Đăng</h2>
+                <button id="refreshBtn" type="button">🔄 Làm mới Dữ liệu</button>
+            </div>
+            <div id="dashboardMessage"></div>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Thời gian</th>
+                        <th>Nội dung (tóm tắt)</th>
+                        <th>Trạng thái</th>
+                        <th>Mô tả Ảnh</th>
+                        <th>ID Bài FB</th>
+                        <th>👍 Likes</th>
+                        <th>💬 Cmt</th>
+                        <th>🔗 Share</th>
+                        <th>Link Bài</th>
+                    </tr>
+                </thead>
+                <tbody id="postsTableBody">
+                    <tr>
+                        <td colspan="10">Đang tải dữ liệu...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://127.0.0.1:5000';
+        const TOKEN_KEY = 'fb_page_token';
+
+        // Hàm định dạng ngày giờ
+        function formatDateTime(isoString) {
+            if (!isoString) return '';
+            try {
+                // Tách phần ngày và giờ
+                const [datePart, timePartWithZone] = isoString.split('T');
+                const timePart = timePartWithZone.split('+')[0].split('-')[0]; // Loại bỏ múi giờ nếu có
+                const [year, month, day] = datePart.split('-');
+                return `${day}/${month} ${timePart}`;
+            } catch (e) {
+                return isoString;
+            }
+        }
+
+        // Hàm tạo tag trạng thái
+        function getStatusTag(state) {
+            const className = `status-tag STATUS_${state.toUpperCase().replace(/\s/g, '_')}`;
+            return `<span class="${className}">${state.toUpperCase()}</span>`;
+        }
+
+
+        document.getElementById('scheduleForm').addEventListener('submit', async function(event) {
+            event.preventDefault();
+
+            const messageDiv = document.getElementById('message');
+            messageDiv.textContent = 'Đang xử lý...';
+            messageDiv.className = '';
+
+            const data = {
+                datetime: document.getElementById('datetime').value,
+                basic_content: document.getElementById('content').value,
+                image_description: document.getElementById('image_description').value
+            };
+            
+            // Nếu đã lưu token trong login.html -> tự động đính kèm
+            const savedToken = localStorage.getItem(TOKEN_KEY);
+            if (savedToken) {
+                data.token = savedToken;
+            }
+            
+            if (!data.datetime || !data.basic_content) {
+                messageDiv.textContent = 'Vui lòng nhập đầy đủ Thời gian và Nội dung.';
+                messageDiv.className = 'error';
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE}/api/schedule`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    messageDiv.textContent = `✅ Thành công! ID: ${result.post_id}. ${result.message}`;
+                    messageDiv.className = 'success';
+                    document.getElementById('scheduleForm').reset();
+                    await fetchPosts(); // Làm mới dashboard sau khi lập lịch
+                } else {
+                    messageDiv.textContent = `❌ Lỗi (${response.status}): ${result.error || result.message}`;
+                    messageDiv.className = 'error';
+                }
+            } catch (error) {
+                messageDiv.textContent = `⚠️ Lỗi kết nối Server: ${error.message}`;
+                messageDiv.className = 'error';
+            }
+        });
+
+        async function fetchPosts() {
+            const dashboardMessage = document.getElementById('dashboardMessage');
+            const tableBody = document.getElementById('postsTableBody');
+            dashboardMessage.textContent = 'Đang tải dữ liệu...';
+            dashboardMessage.className = '';
+            tableBody.innerHTML = '<tr><td colspan="9" style="text-align: center;">Đang tải...</td></tr>';
+
+            try {
+                const response = await fetch(`${API_BASE}/api/posts`);
+                if (!response.ok) {
+                    throw new Error(`Server trả về ${response.status}`);
+                }
+                const posts = await response.json();
+                
+                if (!posts.length) {
+                    tableBody.innerHTML = '<tr><td colspan="9" style="text-align: center; color: #6b7280;">Chưa có bài đăng nào được lập lịch.</td></tr>';
+                } else {
+                    tableBody.innerHTML = posts.map(post => `
+                        <tr>
+                            <td>${formatDateTime(post.datetime)}</td>
+                            <td title="${post.basic_content || ''}">${(post.basic_content || '').substring(0, 50)}${(post.basic_content || '').length > 50 ? '…' : ''}</td>
+                            <td>${getStatusTag(post.state || 'UNKNOWN')}</td>
+                            <td title="${post.image_description || ''}">${(post.image_description || '').substring(0, 40)}${(post.image_description || '').length > 40 ? '…' : ''}</td>
+                            <td>${post.fb_post_id || '-'}</td>
+                            <td class="metric-cell">${post.likes ?? 0}</td>
+                            <td class="metric-cell">${post.comments ?? 0}</td>
+                            <td class="metric-cell">${post.shares ?? 0}</td>
+                            <td>${post.post_url ? `<a href="${post.post_url}" target="_blank">Xem Bài</a>` : '-'}</td>
+                        </tr>
+                    `).join('');
+                }
+                dashboardMessage.textContent = 'Tải dữ liệu thành công.';
+                dashboardMessage.className = 'success';
+            } catch (error) {
+                dashboardMessage.textContent = `🔴 Không thể tải dữ liệu từ Backend: ${error.message}`;
+                dashboardMessage.className = 'error';
+                tableBody.innerHTML = '<tr><td colspan="9" style="text-align: center; color: #991b1b;">Không thể tải dữ liệu. Vui lòng kiểm tra Server Backend.</td></tr>';
+            }
+        }
+
+        document.getElementById('refreshBtn').addEventListener('click', fetchPosts);
+        
+        // Tải dữ liệu khi trang được load
+        document.addEventListener('DOMContentLoaded', fetchPosts);
+    </script>
+</body>
+</html> 
