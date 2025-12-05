@@ -1,0 +1,7 @@
+pycache/
+*.pyc
+venv/
+env/
+*.log
+.DS_Store
+scheduled_posts.db
