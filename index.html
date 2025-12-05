@@ -102,17 +102,18 @@
                         <th>👍 Likes</th>
                         <th>💬 Cmt</th>
                         <th>🔗 Share</th>
-                        <th>Phân tích</th>
+                        <th>Phân tích tổng thể</th>
+                        <th>Phân tích chi tiết</th>
                         <th>Link Bài</th>
                     </tr>
                 </thead>
                 <tbody id="postsTableBody">
                     <tr>
-                        <td colspan="10">Đang tải dữ liệu...</td>
+                        <td colspan="11">Đang tải dữ liệu...</td>
                     </tr>
                 </tbody>
             </table>
-            <div id="analysisDetail" class="analysis-detail">Chọn một ô “Phân tích” để xem chi tiết.</div>
+            <div id="analysisDetail" class="analysis-detail">Chọn một ô “Phân tích tổng thể” hoặc “Phân tích chi tiết” để xem đầy đủ.</div>
         </div>
     </div>
 
@@ -209,7 +210,7 @@
             const tableBody = document.getElementById('postsTableBody');
             dashboardMessage.textContent = 'Đang tải dữ liệu...';
             dashboardMessage.className = '';
-            tableBody.innerHTML = '<tr><td colspan="10" style="text-align: center;">Đang tải...</td></tr>';
+            tableBody.innerHTML = '<tr><td colspan="11" style="text-align: center;">Đang tải...</td></tr>';
 
             try {
                 const response = await fetch(`${API_BASE}/api/posts`);
@@ -219,7 +220,7 @@
                 const posts = await response.json();
                 
                 if (!posts.length) {
-                    tableBody.innerHTML = '<tr><td colspan="10" style="text-align: center; color: #6b7280;">Chưa có bài đăng nào được lập lịch.</td></tr>';
+                    tableBody.innerHTML = '<tr><td colspan="11" style="text-align: center; color: #6b7280;">Chưa có bài đăng nào được lập lịch.</td></tr>';
                 } else {
                     tableBody.innerHTML = posts.map(post => `
                         <tr>
@@ -231,6 +232,12 @@
                             <td class="metric-cell">${post.likes ?? 0}</td>
                             <td class="metric-cell">${post.comments ?? 0}</td>
                             <td class="metric-cell">${post.shares ?? 0}</td>
+                            <td class="metric-cell clickable"
+                                title="Nhấn để xem đầy đủ"
+                                data-full="${escapeHtml(post.overall_sentiment_summary || '')}"
+                                onclick="showAnalysis(this.dataset.full)">
+                                ${escapeHtml((post.overall_sentiment_summary || '').substring(0, 40))}${(post.overall_sentiment_summary || '').length > 40 ? '…' : ''}
+                            </td>
                             <td class="metric-cell clickable"
                                 title="Nhấn để xem đầy đủ"
                                 data-full="${escapeHtml(post.analysis_data || '')}"
@@ -246,7 +253,7 @@
             } catch (error) {
                 dashboardMessage.textContent = `🔴 Không thể tải dữ liệu từ Backend: ${error.message}`;
                 dashboardMessage.className = 'error';
-                tableBody.innerHTML = '<tr><td colspan="10" style="text-align: center; color: #991b1b;">Không thể tải dữ liệu. Vui lòng kiểm tra Server Backend.</td></tr>';
+                tableBody.innerHTML = '<tr><td colspan="11" style="text-align: center; color: #991b1b;">Không thể tải dữ liệu. Vui lòng kiểm tra Server Backend.</td></tr>';
             }
         }
 

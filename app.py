@@ -298,23 +298,35 @@ def update_post_metrics():
 @app.route('/api/post/<int:post_id>/analysis', methods=['POST'])
 def update_post_analysis(post_id):
     """
-    Cập nhật trường analysis_data cho bài đăng.
-    Body: { "analysis": "chuỗi phân tích" }
+    Cập nhật trường analysis_data và overall_sentiment_summary cho bài đăng.
+    Body: { 
+        "analysis": "chuỗi phân tích",
+        "overall_sentiment_summary": "tổng kết sentiment" // tùy chọn
+    }
     """
     data = request.get_json(silent=True)
     if not data or not isinstance(data, dict):
         return jsonify({"error": "Body phải là JSON"}), 400
 
     analysis = data.get('analysis')
+    overall_sentiment = data.get('overall_sentiment_summary')
+    
     if analysis is None:
         return jsonify({"error": "Thiếu trường analysis"}), 400
 
     conn = get_db_connection()
     try:
-        conn.execute(
-            "UPDATE posts SET analysis_data = ? WHERE id = ?",
-            (analysis, post_id)
-        )
+        # Cập nhật cả analysis_data và overall_sentiment_summary (nếu có)
+        if overall_sentiment is not None:
+            conn.execute(
+                "UPDATE posts SET analysis_data = ?, overall_sentiment_summary = ? WHERE id = ?",
+                (analysis, overall_sentiment, post_id)
+            )
+        else:
+            conn.execute(
+                "UPDATE posts SET analysis_data = ? WHERE id = ?",
+                (analysis, post_id)
+            )
         conn.commit()
         return jsonify({"message": f"Cập nhật phân tích cho bài {post_id} thành công"}), 200
     except Exception as e:
