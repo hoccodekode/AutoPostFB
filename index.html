@@ -7,7 +7,7 @@
     <style>
         /* FONT & CƠ BẢN */
         body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; padding: 0; margin: 0; background-color: #f5f7fa; color: #333; }
-        .container { max-width: 1200px; margin: 30px auto; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08); display: flex; gap: 30px; }
+        .container { max-width: 1500px; margin: 30px auto; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08); display: flex;flex-direction: column; gap: 30px; }
 
         /* PHẦN LẬP LỊCH */
         .schedule-panel { flex: 1; padding: 20px; border: 1px solid #e0e0e0; border-radius: 8px; background-color: #f9f9f9; }
@@ -50,6 +50,7 @@
         .STATUS_FAILED { background-color: #fee2e2; color: #991b1b; }
 
         .metric-cell { font-weight: 700; color: #4b5563; }
+        .metric-cell2 { font-weight: 700; color: #4b5563; font-size: 12px; max-width: 180px; white-space: pre-wrap;}
         .clickable { cursor: pointer; color: #2563eb; text-decoration: underline; }
         .analysis-detail { margin-top: 12px; padding: 10px; border-radius: 8px; background: #f1f5f9; border: 1px solid #e2e8f0; color: #0f172a; }
 
@@ -63,6 +64,7 @@
         
         a { color: #3b82f6; text-decoration: none; transition: color 0.3s; }
         a:hover { color: #1e3a8a; text-decoration: underline; }
+        
     </style>
 </head>
 <body>
@@ -113,7 +115,7 @@
                     </tr>
                 </tbody>
             </table>
-            <div id="analysisDetail" class="analysis-detail">Chọn một ô “Phân tích tổng thể” hoặc “Phân tích chi tiết” để xem đầy đủ.</div>
+            <div id="analysisDetail" class="analysis-detail">Chọn ô “Phân tích chi tiết” để xem đầy đủ.</div>
         </div>
     </div>
 
@@ -232,12 +234,8 @@
                             <td class="metric-cell">${post.likes ?? 0}</td>
                             <td class="metric-cell">${post.comments ?? 0}</td>
                             <td class="metric-cell">${post.shares ?? 0}</td>
-                            <td class="metric-cell clickable"
-                                title="Nhấn để xem đầy đủ"
-                                data-full="${escapeHtml(post.overall_sentiment_summary || '')}"
-                                onclick="showAnalysis(this.dataset.full)">
-                                ${escapeHtml((post.overall_sentiment_summary || '').substring(0, 40))}${(post.overall_sentiment_summary || '').length > 40 ? '…' : ''}
-                            </td>
+                            <td class="metric-cell2">${escapeHtml(post.overall_sentiment_summary || '')}</td>
+                            
                             <td class="metric-cell clickable"
                                 title="Nhấn để xem đầy đủ"
                                 data-full="${escapeHtml(post.analysis_data || '')}"

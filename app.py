@@ -58,8 +58,6 @@ def init_db():
     conn.close()
     print("Đã tạo lại bảng posts mới (không có token, có overall_sentiment_summary)")
 
-# Khởi tạo DB khi chạy ứng dụng
-init_db()
 
 def migrate_status():
     """Hàm chạy một lần để chuyển trạng thái 'TRIGGERED_N8N' cũ sang 'Chưa đăng'."""
