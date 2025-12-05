@@ -19,25 +19,31 @@ def get_db_connection():
     return conn
 
 def init_db():
-    """Create table if needed and ensure the latest columns exist."""
+    """Create table mới không có token, có thêm overall_sentiment_summary."""
     conn = get_db_connection()
+    
+    # Xóa bảng cũ và tạo lại bảng mới
+    conn.execute('DROP TABLE IF EXISTS posts')
+    
+    # Tạo bảng mới không có token, có overall_sentiment_summary
     conn.execute('''
-        CREATE TABLE IF NOT EXISTS posts (
+        CREATE TABLE posts (
             id INTEGER PRIMARY KEY,
             datetime TEXT NOT NULL,
             basic_content TEXT NOT NULL,
             image_description TEXT,
-            state TEXT DEFAULT 'Chưa lên lịch',
+            state TEXT DEFAULT 'Chưa đăng',
             fb_post_id TEXT,
             post_url TEXT,
-            token TEXT,
             likes INTEGER DEFAULT 0,
             comments INTEGER DEFAULT 0,
             shares INTEGER DEFAULT 0,
             analysis_data TEXT,
+            overall_sentiment_summary TEXT,
             last_checked_at TEXT
         );
     ''')
+    
     # Bảng lưu token Facebook (nhiều bản ghi để lưu lịch sử nếu cần)
     conn.execute('''
         CREATE TABLE IF NOT EXISTS fb_tokens (
@@ -47,25 +53,10 @@ def init_db():
             created_at TEXT NOT NULL
         );
     ''')
-    # Ensure columns exist for older databases (SQLite lacks IF NOT EXISTS for ALTER)
-    columns = {row['name'] for row in conn.execute("PRAGMA table_info(posts)")}
-    required_columns = {
-        'image_description': 'image_description TEXT',
-        'state': "state TEXT DEFAULT 'Chưa lên lịch'",
-        'fb_post_id': 'fb_post_id TEXT',
-        'post_url': 'post_url TEXT',
-        'token': 'token TEXT',
-        'likes': 'likes INTEGER DEFAULT 0',
-        'comments': 'comments INTEGER DEFAULT 0',
-        'shares': 'shares INTEGER DEFAULT 0',
-        'analysis_data': 'analysis_data TEXT',
-        'last_checked_at': 'last_checked_at TEXT'
-    }
-    for column, ddl in required_columns.items():
-        if column not in columns:
-            conn.execute(f'ALTER TABLE posts ADD COLUMN {ddl}')
+    
     conn.commit()
     conn.close()
+    print("Đã tạo lại bảng posts mới (không có token, có overall_sentiment_summary)")
 
 # Khởi tạo DB khi chạy ứng dụng
 init_db()
@@ -104,16 +95,15 @@ def schedule_post():
     datetime_val = data['datetime']
     content = data['basic_content']
     image_description = data.get('image_description', '') 
-    token = data.get('token')
    
     
     conn = get_db_connection()
     try:
         # 1. LƯU VÀO DATABASE (set state = 'Chưa đăng' ngay từ đầu)
         conn.execute(
-            # LƯU image_description và state
-            "INSERT INTO posts (datetime, basic_content, image_description, token, state) VALUES (?, ?, ?, ?, ?)", 
-            (datetime_val, content, image_description, token, 'Chưa đăng')
+            # LƯU image_description và state (không có token nữa)
+            "INSERT INTO posts (datetime, basic_content, image_description, state) VALUES (?, ?, ?, ?)", 
+            (datetime_val, content, image_description, 'Chưa đăng')
         )
         post_id = conn.execute("SELECT last_insert_rowid()").fetchone()[0]
         conn.commit()
@@ -304,6 +294,34 @@ def update_post_metrics():
     finally:
         conn.close()
 
+
+@app.route('/api/post/<int:post_id>/analysis', methods=['POST'])
+def update_post_analysis(post_id):
+    """
+    Cập nhật trường analysis_data cho bài đăng.
+    Body: { "analysis": "chuỗi phân tích" }
+    """
+    data = request.get_json(silent=True)
+    if not data or not isinstance(data, dict):
+        return jsonify({"error": "Body phải là JSON"}), 400
+
+    analysis = data.get('analysis')
+    if analysis is None:
+        return jsonify({"error": "Thiếu trường analysis"}), 400
+
+    conn = get_db_connection()
+    try:
+        conn.execute(
+            "UPDATE posts SET analysis_data = ? WHERE id = ?",
+            (analysis, post_id)
+        )
+        conn.commit()
+        return jsonify({"message": f"Cập nhật phân tích cho bài {post_id} thành công"}), 200
+    except Exception as e:
+        conn.rollback()
+        return jsonify({"error": f"Lỗi Server khi cập nhật phân tích: {str(e)}"}), 500
+    finally:
+        conn.close()
 
 # Hàm tiện ích để chuyển hàng (row) từ DB thành dictionary
 def row_to_dict(row):

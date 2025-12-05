@@ -50,6 +50,8 @@
         .STATUS_FAILED { background-color: #fee2e2; color: #991b1b; }
 
         .metric-cell { font-weight: 700; color: #4b5563; }
+        .clickable { cursor: pointer; color: #2563eb; text-decoration: underline; }
+        .analysis-detail { margin-top: 12px; padding: 10px; border-radius: 8px; background: #f1f5f9; border: 1px solid #e2e8f0; color: #0f172a; }
 
         /* MESSAGE BOX */
         #message, #dashboardMessage { 
@@ -100,6 +102,7 @@
                         <th>👍 Likes</th>
                         <th>💬 Cmt</th>
                         <th>🔗 Share</th>
+                        <th>Phân tích</th>
                         <th>Link Bài</th>
                     </tr>
                 </thead>
@@ -109,12 +112,27 @@
                     </tr>
                 </tbody>
             </table>
+            <div id="analysisDetail" class="analysis-detail">Chọn một ô “Phân tích” để xem chi tiết.</div>
         </div>
     </div>
 
     <script>
         const API_BASE = 'http://127.0.0.1:5000';
         const TOKEN_KEY = 'fb_page_token';
+
+        function escapeHtml(str = '') {
+            return str
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function showAnalysis(fullText = '') {
+            const detail = document.getElementById('analysisDetail');
+            detail.textContent = fullText || '(Không có nội dung phân tích)';
+        }
 
         // Hàm định dạng ngày giờ
         function formatDateTime(isoString) {
@@ -191,7 +209,7 @@
             const tableBody = document.getElementById('postsTableBody');
             dashboardMessage.textContent = 'Đang tải dữ liệu...';
             dashboardMessage.className = '';
-            tableBody.innerHTML = '<tr><td colspan="9" style="text-align: center;">Đang tải...</td></tr>';
+            tableBody.innerHTML = '<tr><td colspan="10" style="text-align: center;">Đang tải...</td></tr>';
 
             try {
                 const response = await fetch(`${API_BASE}/api/posts`);
@@ -201,7 +219,7 @@
                 const posts = await response.json();
                 
                 if (!posts.length) {
-                    tableBody.innerHTML = '<tr><td colspan="9" style="text-align: center; color: #6b7280;">Chưa có bài đăng nào được lập lịch.</td></tr>';
+                    tableBody.innerHTML = '<tr><td colspan="10" style="text-align: center; color: #6b7280;">Chưa có bài đăng nào được lập lịch.</td></tr>';
                 } else {
                     tableBody.innerHTML = posts.map(post => `
                         <tr>
@@ -213,6 +231,12 @@
                             <td class="metric-cell">${post.likes ?? 0}</td>
                             <td class="metric-cell">${post.comments ?? 0}</td>
                             <td class="metric-cell">${post.shares ?? 0}</td>
+                            <td class="metric-cell clickable"
+                                title="Nhấn để xem đầy đủ"
+                                data-full="${escapeHtml(post.analysis_data || '')}"
+                                onclick="showAnalysis(this.dataset.full)">
+                                ${escapeHtml((post.analysis_data || '').substring(0, 40))}${(post.analysis_data || '').length > 40 ? '…' : ''}
+                            </td>
                             <td>${post.post_url ? `<a href="${post.post_url}" target="_blank">Xem Bài</a>` : '-'}</td>
                         </tr>
                     `).join('');
@@ -222,7 +246,7 @@
             } catch (error) {
                 dashboardMessage.textContent = `🔴 Không thể tải dữ liệu từ Backend: ${error.message}`;
                 dashboardMessage.className = 'error';
-                tableBody.innerHTML = '<tr><td colspan="9" style="text-align: center; color: #991b1b;">Không thể tải dữ liệu. Vui lòng kiểm tra Server Backend.</td></tr>';
+                tableBody.innerHTML = '<tr><td colspan="10" style="text-align: center; color: #991b1b;">Không thể tải dữ liệu. Vui lòng kiểm tra Server Backend.</td></tr>';
             }
         }
 
