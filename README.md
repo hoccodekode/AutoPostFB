@@ -236,3 +236,16 @@ Nếu gặp lỗi, kiểm tra:
 2. Database có tồn tại và có đúng schema không
 3. N8N có thể kết nối được backend không (kiểm tra IP/port)
 4. Token Facebook có hợp lệ và có quyền đăng bài không
+
+
+Các bước cần làm lần sau:
+Mở n8n: Đảm bảo n8n của bạn đang chạy và có thể truy cập được tại http://localhost:5678.
+
+Chạy lại ngrok: Mở Terminal/Command Prompt và chạy:
+
+Bash
+
+ngrok http 5678
+Lấy URL mới: Bạn cần lấy URL mới hiển thị ở dòng Forwarding (ví dụ: https://xyz-random-id.ngrok-free.dev).
+
+Cập nhật Facebook: Đây là bước quan trọng nhất! Bạn bắt buộc phải vào cấu hình Webhook trong ứng dụng Facebook (Meta Developer App) và thay thế Callback URL cũ bằng URL mới này.

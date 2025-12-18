@@ -4,6 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Facebook Auto Posting Dashboard</title>
+    <!-- Chart.js CDN để vẽ biểu đồ -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
     <style>
         /* FONT & CƠ BẢN */
         body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; padding: 0; margin: 0; background-color: #f5f7fa; color: #333; }
@@ -53,6 +56,31 @@
         .metric-cell2 { font-weight: 700; color: #4b5563; font-size: 12px; max-width: 180px; white-space: pre-wrap;}
         .clickable { cursor: pointer; color: #2563eb; text-decoration: underline; }
         .analysis-detail { margin-top: 12px; padding: 10px; border-radius: 8px; background: #f1f5f9; border: 1px solid #e2e8f0; color: #0f172a; }
+
+        /* KHU VỰC BIỂU ĐỒ */
+        .charts-container {
+            margin-top: 25px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 20px;
+        }
+        .chart-card {
+            background: #f9fafb;
+            border-radius: 10px;
+            padding: 15px 20px;
+            border: 1px solid #e5e7eb;
+            box-shadow: 0 1px 3px rgba(15,23,42,0.05);
+        }
+        .chart-card h3 {
+            margin-top: 0;
+            margin-bottom: 10px;
+            font-size: 15px;
+            color: #1f2937;
+        }
+        .chart-wrapper {
+            position: relative;
+            height: 260px;
+        }
 
         /* MESSAGE BOX */
         #message, #dashboardMessage { 
@@ -116,12 +144,32 @@
                 </tbody>
             </table>
             <div id="analysisDetail" class="analysis-detail">Chọn ô “Phân tích chi tiết” để xem đầy đủ.</div>
+
+            <!-- KHU VỰC BIỂU ĐỒ -->
+            <div class="charts-container">
+                <div class="chart-card">
+                    <h3>📈 Likes / Comments / Shares theo bài đăng</h3>
+                    <div class="chart-wrapper">
+                        <canvas id="engagementChart"></canvas>
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <h3>🕒 Số bài đã đăng theo ngày</h3>
+                    <div class="chart-wrapper">
+                        <canvas id="postsPerDayChart"></canvas>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 
     <script>
         const API_BASE = 'http://127.0.0.1:5000';
         const TOKEN_KEY = 'fb_page_token';
+
+        // Biến lưu instance Chart để có thể cập nhật lại
+        let engagementChartInstance = null;
+        let postsPerDayChartInstance = null;
 
         function escapeHtml(str = '') {
             return str
@@ -155,6 +203,172 @@
         function getStatusTag(state) {
             const className = `status-tag STATUS_${state.toUpperCase().replace(/\s/g, '_')}`;
             return `<span class="${className}">${state.toUpperCase()}</span>`;
+        }
+
+        // Hàm build dữ liệu và vẽ biểu đồ
+        function renderCharts(posts) {
+            const ctxEngagement = document.getElementById('engagementChart').getContext('2d');
+            const ctxPostsPerDay = document.getElementById('postsPerDayChart').getContext('2d');
+
+            // Chuẩn bị dữ liệu cho biểu đồ Engagement (likes/comments/shares)
+            const labelsEngagement = posts.map(p => {
+                const base = (p.basic_content || '').trim();
+                if (!base) return `#${p.id}`;
+                const short = base.length > 25 ? base.substring(0, 25) + '…' : base;
+                return short;
+            });
+            const likesData = posts.map(p => p.likes ?? 0);
+            const commentsData = posts.map(p => p.comments ?? 0);
+            const sharesData = posts.map(p => p.shares ?? 0);
+
+            // Gom nhóm số bài theo ngày (chỉ tính state = 'Đã đăng')
+            const countByDate = {};
+            posts.forEach(p => {
+                if (!p.datetime) return;
+                if (p.state !== 'Đã đăng') return;
+                const [datePart] = p.datetime.split('T');
+                if (!datePart) return;
+                countByDate[datePart] = (countByDate[datePart] || 0) + 1;
+            });
+            const labelsDates = Object.keys(countByDate).sort();
+            const postsCount = labelsDates.map(d => countByDate[d]);
+
+            // Hủy chart cũ nếu đã tồn tại (tránh lỗi khi vẽ lại)
+            if (engagementChartInstance) {
+                engagementChartInstance.destroy();
+            }
+            if (postsPerDayChartInstance) {
+                postsPerDayChartInstance.destroy();
+            }
+
+            // Biểu đồ cột Engagement
+            engagementChartInstance = new Chart(ctxEngagement, {
+                type: 'bar',
+                data: {
+                    labels: labelsEngagement,
+                    datasets: [
+                        {
+                            label: 'Likes',
+                            data: likesData,
+                            backgroundColor: 'rgba(59, 130, 246, 0.6)',
+                            borderColor: 'rgba(59, 130, 246, 1)',
+                            borderWidth: 1
+                        },
+                        {
+                            label: 'Comments',
+                            data: commentsData,
+                            backgroundColor: 'rgba(16, 185, 129, 0.6)',
+                            borderColor: 'rgba(16, 185, 129, 1)',
+                            borderWidth: 1
+                        },
+                        {
+                            label: 'Shares',
+                            data: sharesData,
+                            backgroundColor: 'rgba(234, 179, 8, 0.6)',
+                            borderColor: 'rgba(234, 179, 8, 1)',
+                            borderWidth: 1
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top'
+                        },
+                        tooltip: {
+                            callbacks: {
+                                title: (items) => {
+                                    const index = items[0].dataIndex;
+                                    const post = posts[index];
+                                    if (!post || !post.datetime) return items[0].label;
+                                    return `${items[0].label} (${formatDateTime(post.datetime)})`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            ticks: {
+                                maxRotation: 60,
+                                minRotation: 0,
+                                autoSkip: true,
+                                maxTicksLimit: 8
+                            }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Số lượng'
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Biểu đồ đường số bài theo ngày
+            postsPerDayChartInstance = new Chart(ctxPostsPerDay, {
+                type: 'line',
+                data: {
+                    labels: labelsDates,
+                    datasets: [
+                        {
+                            label: 'Số bài đã đăng',
+                            data: postsCount,
+                            fill: true,
+                            backgroundColor: 'rgba(59, 130, 246, 0.15)',
+                            borderColor: 'rgba(59, 130, 246, 1)',
+                            borderWidth: 2,
+                            tension: 0.3,
+                            pointRadius: 3,
+                            pointBackgroundColor: 'rgba(59, 130, 246, 1)'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top'
+                        },
+                        tooltip: {
+                            callbacks: {
+                                title: (items) => {
+                                    const label = items[0].label;
+                                    // chuyển yyyy-mm-dd sang dd/mm/yyyy cho đẹp
+                                    try {
+                                        const [y, m, d] = label.split('-');
+                                        return `${d}/${m}/${y}`;
+                                    } catch {
+                                        return label;
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Ngày'
+                            }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                precision: 0
+                            },
+                            title: {
+                                display: true,
+                                text: 'Số bài'
+                            }
+                        }
+                    }
+                }
+            });
         }
 
 
@@ -245,6 +459,9 @@
                             <td>${post.post_url ? `<a href="${post.post_url}" target="_blank">Xem Bài</a>` : '-'}</td>
                         </tr>
                     `).join('');
+
+                    // Sau khi render bảng, vẽ/ cập nhật biểu đồ
+                    renderCharts(posts);
                 }
                 dashboardMessage.textContent = 'Tải dữ liệu thành công.';
                 dashboardMessage.className = 'success';
