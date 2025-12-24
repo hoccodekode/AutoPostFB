@@ -11,7 +11,7 @@ CORS(app)
 
 # --- Cấu hình Database (Sử dụng SQLite đơn giản) ---
 DATABASE = 'scheduled_posts.db'
-N8N_WEBHOOK_URL = 'http://localhost:5678/webhook/57950314-fcdd-459a-84e2-23df951bfdc5' # THAY THẾ BẰNG WEBHOOK N8N THẬT CỦA BẠN
+#N8N_WEBHOOK_URL = 'http://localhost:5678/webhook/57950314-fcdd-459a-84e2-23df951bfdc5' # THAY THẾ BẰNG WEBHOOK N8N THẬT CỦA BẠN
 
 def get_db_connection():
     conn = sqlite3.connect(DATABASE)
